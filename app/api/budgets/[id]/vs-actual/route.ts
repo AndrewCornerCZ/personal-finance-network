@@ -15,17 +15,17 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 
     // Category budgets vs actuals
     const records = await runQuery<Record<string, unknown>>(`
-      MATCH (u:User { id: 'user-001' })-[:HAS]->(c:Category)
-      WHERE c.type = 'expense' AND c.budget IS NOT NULL
-        AND NOT (c)<-[:PARENT_OF]-(:Category)
-      OPTIONAL MATCH (u)-[:HAS]->(a:Account)<-[:FROM]-(t:Transaction)
-      WHERE t.type = 'expense' AND t.date STARTS WITH $month
-      WITH c, t
-      OPTIONAL MATCH (t)-[:CATEGORIZED_AS]->(c)
-      RETURN c.name AS category, c.color AS color,
-             c.budget AS planned,
-             coalesce(sum(CASE WHEN t IS NOT NULL THEN t.amount ELSE 0 END), 0) AS actual
-      ORDER BY planned DESC
+MATCH (u:User { id: 'user-001' })-[:HAS]->(c:Category)
+WHERE c.type = 'expense'
+  AND c.budget IS NOT NULL
+  AND NOT (c)<-[:PARENT_OF]-(:Category)
+OPTIONAL MATCH (u)-[:HAS]->(a:Account)<-[:FROM]-(t:Transaction)-[:CATEGORIZED_AS]->(c)
+WHERE t.type = 'expense' AND t.date STARTS WITH $month
+RETURN c.name AS category,
+       c.color AS color,
+       c.budget AS planned,
+       coalesce(sum(t.amount), 0) AS actual
+ORDER BY planned DESC
     `, { month });
 
     const result = (records as Record<string, unknown>[]).map((r) => {

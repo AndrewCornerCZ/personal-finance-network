@@ -28,20 +28,21 @@ const CustomTooltip = ({ active, payload, label }: Record<string, unknown>) => {
 
 export function CashflowChart() {
   const [data, setData] = useState<Point[]>([]);
+  const [loading, setLoading] = useState(true);  // ← správně zde uvnitř komponenty
 
   useEffect(() => {
-    const fetchYear = async () => {
+    const fetchTrend = async () => {
       try {
-        const year = new Date().getFullYear();
-        const res = await fetch(`/api/analytics/year-in-review?year=${year}`);
+        const res = await fetch('/api/analytics/cashflow-trend?months=5');
+        if (!res.ok) throw new Error('API error');
         const json = await res.json();
-        const breakdown = (json.data?.monthlyBreakdown || []) as Array<{
+        const points = (json.data || []) as Array<{
           month: string;
           income: number;
           expenses: number;
         }>;
         setData(
-          breakdown.map((m) => ({
+          points.map((m) => ({
             month: formatMonthYear(m.month),
             income: m.income,
             expenses: m.expenses,
@@ -49,10 +50,29 @@ export function CashflowChart() {
         );
       } catch {
         setData([]);
+      } finally {
+        setLoading(false);
       }
     };
-    fetchYear();
+    fetchTrend();
   }, []);
+
+
+  if (loading) {
+    return (
+      <div style={{ height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="shimmer" style={{ width: '100%', height: 180, borderRadius: 8 }} />
+      </div>
+    );
+  }
+
+  if (data.length === 0) {
+    return (
+      <div style={{ height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Žádná data k zobrazení</p>
+      </div>
+    );
+  }
 
   return (
     <ResponsiveContainer width="100%" height={220}>

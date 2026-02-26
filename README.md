@@ -128,7 +128,7 @@ Toto vytvoří:
 - 2 karty (KB Visa Gold, Revolut Debit)
 - ~20 kategorií s hierarchií
 - 12 obchodníků (Albert, Costa Coffee, Netflix, ...)
-- 32 transakcí (Říjen 2023 – Únor 2024)
+- 32 transakcí (Říjen 2023 – Únor 2026)
 - 3 cíle (Japonsko, Auto, Penzijní fond)
 - 1 rozpočtový plán
 
@@ -167,7 +167,7 @@ Aplikace běží na **http://localhost:3000**
 **Měsíční cashflow:**
 ```cypher
 MATCH (u:User { id: 'user-001' })-[:HAS]->(a:Account)<-[:FROM]-(t:Transaction)
-WHERE t.date STARTS WITH '2024-02'
+WHERE t.date STARTS WITH '2026-02'
 OPTIONAL MATCH (t)-[:CATEGORIZED_AS]->(c:Category)
 RETURN c.name AS category, t.type AS type, sum(t.amount) AS total
 ORDER BY total DESC
@@ -188,7 +188,7 @@ RETURN t2.id, t2.amount, t2.description, cat, avgAmt
 ```cypher
 MATCH (u:User { id: 'user-001' })-[:HAS]->(a:Account)
 MATCH (t:Transaction)-[:FROM]->(a)
-WHERE t.date STARTS WITH '2024-02'
+WHERE t.date STARTS WITH '2026-02'
 OPTIONAL MATCH (t)-[:CATEGORIZED_AS]->(c:Category)
 OPTIONAL MATCH (t)-[:SPENT_AT]->(m:Merchant)
 RETURN a.name AS account, c.name AS category, m.name AS merchant,
@@ -230,11 +230,11 @@ ORDER BY depth
 - `GET /api/budgets/:id/vs-actual` – plán vs. skutečnost
 
 ### Analytika
-- `GET /api/analytics/cashflow?month=2024-02` – měsíční cashflow
+- `GET /api/analytics/cashflow?month=2026-02` – měsíční cashflow
 - `GET /api/analytics/anomalies?threshold=0.7` – podezřelé transakce
 - `GET /api/analytics/spending-by-category?months=3` – výdaje dle kategorie
-- `GET /api/analytics/spending-flow?month=2024-02` – síťový tok peněz
-- `GET /api/analytics/year-in-review?year=2024` – roční přehled
+- `GET /api/analytics/spending-flow?month=2026-02` – síťový tok peněz
+- `GET /api/analytics/year-in-review?year=2026` – roční přehled
 
 ### Doporučení
 - `GET /api/recommendations/savings` – doporučení úspor
@@ -256,7 +256,7 @@ Aplikace používá vlastní dark design s:
 ### Cashflow
 ```json
 {
-  "month": "2024-02",
+  "month": "2026-02",
   "income": [{ "source": "Plat", "amount": 60000 }],
   "totalIncome": 68000,
   "expenses": [{ "category": "Bydlení", "amount": 15200, "percentage": 47.4 }],

@@ -48,16 +48,17 @@ export function GoalCards() {
       </div>
 
       <div className="space-y-4">
-        {goals.map((goal) => {
+         {goals.map((goal) => {
           const pct = Math.min(100, Math.round((goal.currentAmount / goal.targetAmount) * 100));
           const daysLeft = Math.ceil((new Date(goal.deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+          const color = goal.color || '#6c63ff';
           return (
             <div key={goal.id} className="p-3 rounded-xl" style={{ background: 'var(--bg-secondary)' }}>
               <div className="flex items-start justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-lg flex items-center justify-center"
-                    style={{ background: `${goal.color}18` }}>
-                    <Target size={14} style={{ color: goal.color }} />
+                    style={{ background: `${color}18` }}>
+                    <Target size={14} style={{ color }} />
                   </div>
                   <div>
                     <div className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>{goal.name}</div>
@@ -66,14 +67,18 @@ export function GoalCards() {
                     </div>
                   </div>
                 </div>
-                <span className="text-xs font-mono font-bold" style={{ color: goal.color }}>{pct}%</span>
+                <span className="text-xs font-mono font-bold" style={{ color }}>{pct}%</span>
               </div>
               <div className="progress-bar mb-1.5">
-                <div className="progress-fill" style={{ width: `${pct}%`, background: goal.color }} />
+                <div className="progress-fill" style={{ width: `${pct}%`, background: color }} />
               </div>
-              <div className="flex justify-between text-xs" style={{ color: 'var(--text-muted)' }}>
-                <span className="font-mono">{formatCurrency(goal.currentAmount)}</span>
-                <span className="font-mono">{formatCurrency(goal.targetAmount)}</span>
+              <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text-muted)' }}>
+                <div>
+                  Naspořeno: <span className="font-mono" style={{ color: 'var(--text-primary)' }}>{formatCurrency(goal.currentAmount)}</span>
+                </div>
+                <div>
+                  Cíl: <span className="font-mono">{formatCurrency(goal.targetAmount)}</span>
+                </div>
               </div>
             </div>
           );

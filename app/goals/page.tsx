@@ -2,7 +2,7 @@
 
 import { Target, TrendingUp, Calendar, ChevronRight, Plus } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/utils';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 type Goal = {
   id: string;
@@ -36,8 +36,8 @@ export default function GoalsPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [forecasts, setForecasts] = useState<Record<string, Forecast>>({});
-
-  useState(() => {
+ 
+  useEffect(() => {
     (async () => {
       try {
         const res = await fetch('/api/goals');
@@ -47,7 +47,7 @@ export default function GoalsPage() {
         setGoals([]);
       }
     })();
-  });
+  }, []);
 
   const ensureForecast = async (id: string) => {
     if (forecasts[id]) return;

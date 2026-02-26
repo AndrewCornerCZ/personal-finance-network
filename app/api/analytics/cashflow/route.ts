@@ -11,24 +11,20 @@ export async function GET(req: NextRequest) {
       MATCH (u:User { id: 'user-001' })-[:HAS]->(a:Account)<-[:FROM]-(t:Transaction)
       WHERE t.type = 'income' AND t.date STARTS WITH $month
       OPTIONAL MATCH (t)-[:CATEGORIZED_AS]->(c:Category)
-      RETURN c.name AS source, sum(t.amount) AS amount, a.id AS account
+      RETURN coalesce(c.name, 'Ostatní příjmy') AS source, sum(t.amount) AS amount, a.id AS account
       ORDER BY amount DESC
     `, { month });
 
-    // Expense breakdown by category
+    // Expense breakdown – pouze top-level kategorie (bez rodiče)
     const expenseRecords = await runQuery<Record<string, unknown>>(`
       MATCH (u:User { id: 'user-001' })-[:HAS]->(a:Account)<-[:FROM]-(t:Transaction)
       WHERE t.type = 'expense' AND t.date STARTS WITH $month
       OPTIONAL MATCH (t)-[:CATEGORIZED_AS]->(c:Category)
-      WHERE NOT (c)<-[:PARENT_OF]-(:Category)  // top-level only
+      WHERE NOT (c)<-[:PARENT_OF]-(:Category)
       RETURN coalesce(c.name, 'Ostatní') AS category, c.color AS color,
              sum(t.amount) AS amount
       ORDER BY amount DESC
     `, { month });
-
-    // Previous month balances
-    const [year, m] = month.split('-').map(Number);
-    const prevDate = new Date(year, m - 2, 1).toISOString().slice(0, 7);
 
     const balanceRecords = await runQuery<{ totalBalance: number }>(`
       MATCH (u:User { id: 'user-001' })-[:HAS]->(a:Account)
@@ -36,21 +32,20 @@ export async function GET(req: NextRequest) {
     `);
 
     const totalBalance = balanceRecords[0]?.totalBalance || 0;
-
-    const totalIncome = (incomeRecords as Record<string, unknown>[]).reduce((s, r) => s + ((r.amount as number) || 0), 0);
-    const totalExpenses = (expenseRecords as Record<string, unknown>[]).reduce((s, r) => s + ((r.amount as number) || 0), 0);
+    const totalIncome = incomeRecords.reduce((s, r) => s + ((r.amount as number) || 0), 0);
+    const totalExpenses = expenseRecords.reduce((s, r) => s + ((r.amount as number) || 0), 0);
     const netCashflow = totalIncome - totalExpenses;
 
     return NextResponse.json({
       data: {
         month,
         income: incomeRecords.map((r) => ({
-          source: r.source || 'Ostatní příjmy',
+          source: r.source,
           amount: r.amount,
           account: r.account,
         })),
         totalIncome,
-        expenses: (expenseRecords as Record<string, unknown>[]).map((r) => ({
+        expenses: expenseRecords.map((r) => ({
           category: r.category,
           color: r.color || '#6c63ff',
           amount: r.amount,
