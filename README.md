@@ -1,19 +1,45 @@
-# 💸 Personal Finance Network
+Hmm jak fungují dotazy a připojení hmm?
+HTTP Request
+    ↓
+API Route (např. /api/analytics/cashflow)
+    ↓
+runQuery("MATCH (t:Transaction)...", { month: "2026-02" })
+    ↓
+getDriver() → připojení k Neo4j (bolt://localhost:7687)
+    ↓
+session.run(cypher, params) → Neo4j vrátí záznamy
+    ↓
+toNativeType() → převede Neo4j typy na plain JS
+    ↓
+return [{ month: "2026-02", income: 68000, ... }]
+    ↓
+NextResponse.json({ data: [...] })
+    ↓
+Frontend zobrazí data
 
-Full-stack aplikace pro správu osobních financí s Neo4j grafovou databází.
+Takhle nějak, zjednodušeně
 
-## 🏗️ Tech Stack
+Struktura databáze
+Uzly
+•	User – uživatel (Jan Novák)
+•	Account – bankovní účet (Běžný účet, Revolut...)
+•	Transaction – transakce (příjem, výdaj, převod)
+•	Category – kategorie výdajů (Jídlo, Bydlení, Transport...)
+•	Merchant – obchodník (Albert, Netflix, Bolt...)
+•	Goal – finanční cíl (Dovolená Japonsko, Penzijní fond...)
+•	BudgetPlan – měsíční rozpočet
+Vztahy
+•	(User)-[:HAS]->(Account) – uživatel vlastní účet
+•	(Transaction)-[:FROM]->(Account) – transakce patří k účtu
+•	(Transaction)-[:CATEGORIZED_AS]->(Category) – transakce má kategorii
+•	(Transaction)-[:SPENT_AT]->(Merchant) – transakce proběhla u obchodníka
+•	(User)-[:CONTRIBUTES_TO]->(Goal) – uživatel přispívá na cíl
+•	(Category)-[:PARENT_OF]->(Category) – hierarchie kategorií
 
-| Vrstva | Technologie |
-|--------|-------------|
-| Frontend | Next.js 14 (App Router), TypeScript, Tailwind CSS |
-| Backend | Next.js API Routes (REST) |
-| Databáze | **Neo4j** (grafová DB) |
-| Grafy | Recharts |
-| Ikony | Lucide React |
-| UI | Radix UI primitives |
 
-## 📁 Struktura projektu
+
+
+## Cca struktura projektu
 
 ```
 personal-finance-network/
@@ -60,6 +86,37 @@ personal-finance-network/
 └── types/index.ts              # TypeScript typy
 ```
 
+GET /api/analytics/cashflow: Příjmy, výdaje a cashflow za daný měsíc
+GET /api/analytics/cashflow-trend: Cashflow za posledních N měsíců pro graf
+GET /api/analytics/spending-by-category: Výdaje dle kategorií + srovnání s minulým měsícem
+GET /api/analytics/anomalies: Detekce podezřelých transakcí
+GET /api/analytics/year-in-review: Roční přehled po měsících
+GET /api/analytics/spending-flow: Sankey diagram toků peněz
+GET /api/budgets: Seznam rozpočtů
+GET /api/budgets/[id]/vs-actual: Plán vs. skutečnost pro daný rozpočet
+GET /api/transactions: Seznam transakcí s filtry
+GET /api/goals: Finanční cíle s progress
+GET /api/goals/[id]/forecast: Prognóza dosažení cíle
+GET /api/accounts: Přehled účtů a zůstatků
+GET /api/recommendations/savings: Doporučení úspor (předplatná, vzory)
+GET /api/recommendations/investment: Investiční doporučení
+
+Komponenty na dashboardu
+KpiCards (Server Component)
+4 karty s příjmy, výdaji, cashflow a mírou úspor. Volá /api/analytics/cashflow.
+CashflowCard + CashflowChart (Server + Client Component)
+Graf cashflow za posledních 5 měsíců. CashflowChart je client komponenta (používá useEffect a useState pro fetch dat).
+BudgetProgress (Server Component)
+Sloupcový přehled kategorií – plán vs. skutečnost. Volá /api/budgets/budget-2026-02/vs-actual.
+GoalCards (Server Component)
+Progress bary finančních cílů. Volá /api/goals.
+RecentTransactions (Client Component)
+Posledních 6 transakcí s kategoriemi. Používá useEffect pro fetch.
+AnomalyAlert (Server Component)
+Varování při detekci anomálií. Volá /api/analytics/anomalies.
+
+
+
 ## 🚀 Instalace a spuštění
 
 ### 1. Předpoklady
@@ -69,14 +126,7 @@ personal-finance-network/
 
 ### 2. Nainstaluj Neo4j
 
-**Možnost A – Neo4j Desktop (doporučeno pro vývoj):**
-```bash
-# Stáhni z https://neo4j.com/download/
-# Vytvoř nový projekt a databázi
-# Nastav heslo
-```
-
-**Možnost B – Docker:**
+**Možnost Docker:**
 ```bash
 docker run \
   --name neo4j-finance \
@@ -84,11 +134,6 @@ docker run \
   -e NEO4J_AUTH=neo4j/password123 \
   -e NEO4J_PLUGINS='["apoc"]' \
   neo4j:5-community
-```
-
-**Možnost C – Neo4j Aura (cloud, zdarma):**
-```
-https://console.neo4j.io → Create free instance
 ```
 
 ### 3. Nastav environment variables
@@ -121,17 +166,6 @@ npm install
 ```bash
 npm run seed
 ```
-
-Toto vytvoří:
-- 1 uživatele (Jan Novák)
-- 4 účty (KB Běžný, KB Spořicí, Fio Investiční, Revolut)
-- 2 karty (KB Visa Gold, Revolut Debit)
-- ~20 kategorií s hierarchií
-- 12 obchodníků (Albert, Costa Coffee, Netflix, ...)
-- 32 transakcí (Říjen 2023 – Únor 2026)
-- 3 cíle (Japonsko, Auto, Penzijní fond)
-- 1 rozpočtový plán
-
 ### 6. Spusť aplikaci
 
 ```bash
@@ -139,142 +173,3 @@ npm run dev
 ```
 
 Aplikace běží na **http://localhost:3000**
-
----
-
-## 🗄️ Neo4j datový model
-
-### Grafy entit
-
-```
-(User)-[:HAS]->(Account)
-(User)-[:OWNS]->(Card)
-(Account)-[:LINKED_TO]->(Card)
-(User)-[:HAS]->(Category)
-(Transaction)-[:FROM]->(Account)
-(Transaction)-[:TO]->(Account)          # transfer
-(Transaction)-[:SPENT_AT]->(Merchant)
-(Transaction)-[:CATEGORIZED_AS]->(Category)  # confidence 0-1
-(User)-[:CONTRIBUTES_TO]->(Goal)
-(Transaction)-[:CONTRIBUTES_TO]->(Goal)
-(User)-[:FOLLOWS_BUDGET]->(BudgetPlan)
-(Category)-[:PARENT_OF]->(Category)     # hierarchie
-(Merchant)-[:IN_CATEGORY]->(Category)  # pro auto-klasifikaci
-```
-
-### Ukázkové Cypher dotazy
-
-**Měsíční cashflow:**
-```cypher
-MATCH (u:User { id: 'user-001' })-[:HAS]->(a:Account)<-[:FROM]-(t:Transaction)
-WHERE t.date STARTS WITH '2026-02'
-OPTIONAL MATCH (t)-[:CATEGORIZED_AS]->(c:Category)
-RETURN c.name AS category, t.type AS type, sum(t.amount) AS total
-ORDER BY total DESC
-```
-
-**Anomálie – výdaje nad průměr kategorie:**
-```cypher
-MATCH (u:User { id: 'user-001' })-[:HAS]->(a:Account)<-[:FROM]-(t:Transaction)
-WHERE t.type = 'expense'
-MATCH (t)-[:CATEGORIZED_AS]->(c:Category)
-WITH c.name AS cat, avg(t.amount) AS avgAmt, stdev(t.amount) AS stdAmt
-MATCH (t2:Transaction)-[:CATEGORIZED_AS]->(c2:Category { name: cat })
-WHERE t2.amount > avgAmt + 2 * stdAmt
-RETURN t2.id, t2.amount, t2.description, cat, avgAmt
-```
-
-**Tok peněz (Sankey):**
-```cypher
-MATCH (u:User { id: 'user-001' })-[:HAS]->(a:Account)
-MATCH (t:Transaction)-[:FROM]->(a)
-WHERE t.date STARTS WITH '2026-02'
-OPTIONAL MATCH (t)-[:CATEGORIZED_AS]->(c:Category)
-OPTIONAL MATCH (t)-[:SPENT_AT]->(m:Merchant)
-RETURN a.name AS account, c.name AS category, m.name AS merchant,
-       sum(t.amount) AS flow, t.type AS type
-```
-
-**Hierarchie kategorií:**
-```cypher
-MATCH path = (parent:Category)-[:PARENT_OF*]->(child:Category)
-WHERE NOT ()-[:PARENT_OF]->(parent)
-RETURN parent, child, length(path) AS depth
-ORDER BY depth
-```
-
----
-
-## 📡 REST API Reference
-
-### Účty
-- `GET /api/accounts` – seznam účtů
-- `POST /api/accounts` – vytvořit účet
-
-### Karty
-- `GET /api/cards` – seznam karet
-- `POST /api/cards` – přidat kartu
-
-### Transakce
-- `GET /api/transactions` – seznam s filtry (`?startDate=&endDate=&category=&type=`)
-- `POST /api/transactions` – přidat transakci
-
-### Cíle
-- `GET /api/goals` – seznam cílů
-- `POST /api/goals` – vytvořit cíl
-- `GET /api/goals/:id/forecast` – prognóza dosažení cíle
-
-### Rozpočet
-- `GET /api/budgets` – seznam rozpočtů
-- `POST /api/budgets` – vytvořit rozpočet
-- `GET /api/budgets/:id/vs-actual` – plán vs. skutečnost
-
-### Analytika
-- `GET /api/analytics/cashflow?month=2026-02` – měsíční cashflow
-- `GET /api/analytics/anomalies?threshold=0.7` – podezřelé transakce
-- `GET /api/analytics/spending-by-category?months=3` – výdaje dle kategorie
-- `GET /api/analytics/spending-flow?month=2026-02` – síťový tok peněz
-- `GET /api/analytics/year-in-review?year=2026` – roční přehled
-
-### Doporučení
-- `GET /api/recommendations/savings` – doporučení úspor
-- `GET /api/recommendations/investment` – investiční doporučení
-
----
-
-## 🎨 Design systém
-
-Aplikace používá vlastní dark design s:
-- Barvy: `#0a0a0f` (bg), `#6c63ff` (accent), `#00d4aa` (success)
-- Fonty: Syne (display), DM Sans (body), DM Mono (numbers)
-- CSS Variables pro snadnou úpravu tématu
-
----
-
-## 📊 Příklady API odpovědí
-
-### Cashflow
-```json
-{
-  "month": "2026-02",
-  "income": [{ "source": "Plat", "amount": 60000 }],
-  "totalIncome": 68000,
-  "expenses": [{ "category": "Bydlení", "amount": 15200, "percentage": 47.4 }],
-  "totalExpenses": 32100,
-  "netCashflow": 35900,
-  "savingsRate": 0.528
-}
-```
-
-### Anomálie
-```json
-{
-  "anomalies": [{
-    "transactionId": "tx-012",
-    "amount": 45000,
-    "anomalyScore": 0.95,
-    "reason": "Částka je 3.5x vyšší než průměr v kategorii",
-    "recommendation": "Ověř u své banky – může jít o podvod"
-  }]
-}
-```
