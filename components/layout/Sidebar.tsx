@@ -14,6 +14,80 @@ import {
   Network,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useEffect, useState } from 'react';
+
+type UserInfo = {
+  name: string;
+  currency: string;
+  banks: string[];
+};
+
+function SidebarUser() {
+  const [user, setUser] = useState<UserInfo | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch('/api/user');
+        if (res.ok) {
+          const json = await res.json();
+          setUser(json.data as UserInfo);
+        }
+      } catch {
+        // keep null
+      }
+    })();
+  }, []);
+
+  const initials = user
+    ? user.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
+    : '';
+  const banksLabel = user ? user.banks.join(' + ') : '';
+
+  return (
+    <div className="mx-4 mb-4 p-3 rounded-xl" style={{ background: 'var(--bg-tertiary)' }}>
+      <div className="flex items-center gap-3">
+        <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold"
+          style={{ background: 'linear-gradient(135deg, var(--accent), #a78bfa)' }}>
+          {initials}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+            {user?.name || ''}
+          </div>
+          <div className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>
+            {user ? `${user.currency} · ${banksLabel}` : ''}
+          </div>
+        </div>
+        <span className="status-dot active flex-shrink-0" />
+      </div>
+    </div>
+  );
+}
+
+function SidebarFooter() {
+  const [connected, setConnected] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch('/api/user');
+        setConnected(res.ok);
+      } catch {
+        setConnected(false);
+      }
+    })();
+  }, []);
+
+  return (
+    <div className="p-4 text-xs" style={{ color: 'var(--text-muted)', borderTop: '1px solid var(--border)' }}>
+      <div className="flex items-center gap-2 mb-1">
+        <Activity size={12} style={{ color: connected ? 'var(--success)' : 'var(--danger)' }} />
+        <span>{connected ? 'Neo4j připojen' : connected === false ? 'Neo4j nepřipojen' : 'Připojování...'}</span>
+      </div>
+    </div>
+  );
+}
 
 const navItems = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -55,23 +129,7 @@ export function Sidebar() {
       </div>
 
       {/* User */}
-      <div className="mx-4 mb-4 p-3 rounded-xl" style={{ background: 'var(--bg-tertiary)' }}>
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold"
-            style={{ background: 'linear-gradient(135deg, var(--accent), #a78bfa)' }}>
-            JN
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
-              Jan Novák
-            </div>
-            <div className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>
-              CZK · KB + Revolut
-            </div>
-          </div>
-          <span className="status-dot active flex-shrink-0" />
-        </div>
-      </div>
+      <SidebarUser />
 
       {/* Nav */}
       <nav className="flex-1 px-3 space-y-1 overflow-y-auto">
@@ -114,13 +172,7 @@ export function Sidebar() {
       </nav>
 
       {/* Footer */}
-      <div className="p-4 text-xs" style={{ color: 'var(--text-muted)', borderTop: '1px solid var(--border)' }}>
-        <div className="flex items-center gap-2 mb-1">
-          <Activity size={12} style={{ color: 'var(--success)' }} />
-          <span>Neo4j připojen</span>
-        </div>
-        <div style={{ fontFamily: 'var(--font-mono)' }}>bolt://localhost:7687</div>
-      </div>
+      <SidebarFooter />
     </aside>
   );
 }

@@ -1,30 +1,35 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, ArrowRight } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/utils';
 
-async function fetchAnomalies() {
-  try {
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-    const res = await fetch(`${baseUrl}/api/analytics/anomalies?threshold=0.7`, {
-      cache: 'no-store',
-    });
-    if (!res.ok) return null;
-    const json = await res.json();
-    return json.data?.anomalies as Array<{
-      transactionId: string;
-      date: string;
-      amount: number;
-      merchant: string;
-      category: string;
-      anomalyScore: number;
-    }> | null;
-  } catch {
-    return null;
-  }
-}
+type AnomalyData = {
+  transactionId: string;
+  date: string;
+  amount: number;
+  merchant: string;
+  category: string;
+  anomalyScore: number;
+};
 
-export async function AnomalyAlert() {
-  const anomalies = await fetchAnomalies();
+export function AnomalyAlert() {
+  const [anomalies, setAnomalies] = useState<AnomalyData[] | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch('/api/analytics/anomalies?threshold=0.7');
+        if (res.ok) {
+          const json = await res.json();
+          setAnomalies((json.data?.anomalies || []) as AnomalyData[]);
+        }
+      } catch {
+        setAnomalies(null);
+      }
+    })();
+  }, []);
   if (!anomalies || anomalies.length === 0) return null;
 
   const topAnomaly = anomalies[0];

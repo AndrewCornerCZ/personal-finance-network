@@ -15,6 +15,7 @@ type SavingsRec = {
   services?: Array<{ name: string; amount: number }>;
   frequency?: string;
   averagePrice?: number;
+  icon?: string;
 };
 
 type InvestmentRec = {
@@ -24,6 +25,7 @@ type InvestmentRec = {
   reason: string;
   minimumAmount?: number;
   timeHorizon?: string;
+  icon?: string;
 };
 
 const PRIORITY_COLORS = { high: 'var(--danger)', medium: 'var(--warning)', low: 'var(--success)' };

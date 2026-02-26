@@ -73,7 +73,7 @@ export async function BudgetProgress({ month }: { month: string }) {
       <div className="mt-5 pt-4" style={{ borderTop: '1px solid var(--border)' }}>
         <div className="flex justify-between items-center text-xs">
           <span style={{ color: 'var(--text-muted)' }}>Celkem vyčerpáno</span>
-          <span className="font-mono font-semibold">{formatCurrency(34390)} / {formatCurrency(38000)}</span>
+          <span className="font-mono font-semibold">{formatCurrency(totalActual)} / {formatCurrency(totalPlanned)}</span>
         </div>
       </div>
     </div>

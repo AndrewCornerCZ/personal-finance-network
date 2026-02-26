@@ -1,25 +1,63 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import { TrendingUp, TrendingDown, PiggyBank, Percent } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 
-async function getCashflow(month: string) {
-  try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/analytics/cashflow?month=${month}`, {
-      cache: 'no-store',
-    });
-    const json = await res.json();
-    return json.data;
-  } catch {
-    return {
-      totalIncome: 68000,
-      totalExpenses: 32100,
-      netCashflow: 35900,
-      savingsRate: 0.528,
-    };
-  }
+type CashflowResponse = {
+  totalIncome: number;
+  totalExpenses: number;
+  netCashflow: number;
+  savingsRate: number;
+};
+
+function computeChange(current: number, previous: number): { label: string; positive: boolean } {
+  if (previous === 0) return { label: current > 0 ? 'nové' : '–', positive: current >= 0 };
+  const pct = ((current - previous) / previous) * 100;
+  const sign = pct >= 0 ? '+' : '';
+  return { label: `${sign}${pct.toFixed(1)}%`, positive: pct >= 0 };
 }
 
-export async function KpiCards({ month }: { month: string }) {
-  const data = await getCashflow(month);
+export function KpiCards({ month }: { month: string }) {
+  const [data, setData] = useState<CashflowResponse | null>(null);
+  const [prevData, setPrevData] = useState<CashflowResponse | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch(`/api/analytics/cashflow?month=${month}`);
+        if (res.ok) {
+          const json = await res.json();
+          setData(json.data as CashflowResponse);
+        }
+
+        // Fetch previous month for comparison
+        const [y, m] = month.split('-').map(Number);
+        const prevDate = new Date(y, m - 2, 1);
+        const prevMonth = prevDate.toISOString().slice(0, 7);
+        const prevRes = await fetch(`/api/analytics/cashflow?month=${prevMonth}`);
+        if (prevRes.ok) {
+          const prevJson = await prevRes.json();
+          setPrevData(prevJson.data as CashflowResponse);
+        }
+      } catch {
+        // keep null
+      }
+    })();
+  }, [month]);
+
+  if (!data) {
+    return (
+      <div className="grid grid-cols-4 gap-4">
+        {Array(4).fill(0).map((_, i) => <div key={i} className="card shimmer h-28" />)}
+      </div>
+    );
+  }
+
+  const incomeChange = computeChange(data.totalIncome, prevData?.totalIncome || 0);
+  const expenseChange = computeChange(data.totalExpenses, prevData?.totalExpenses || 0);
+  const cashflowChange = computeChange(data.netCashflow, prevData?.netCashflow || 0);
+  const savingsLabel = data.savingsRate >= 0.3 ? 'výborné' : data.savingsRate >= 0.15 ? 'dobré' : 'nízké';
 
   const kpis = [
     {
@@ -28,8 +66,8 @@ export async function KpiCards({ month }: { month: string }) {
       icon: TrendingUp,
       color: 'var(--success)',
       bg: 'rgba(0,212,170,0.08)',
-      change: '+12.3%',
-      changePositive: true,
+      change: incomeChange.label,
+      changePositive: incomeChange.positive,
     },
     {
       label: 'Celkové výdaje',
@@ -37,8 +75,8 @@ export async function KpiCards({ month }: { month: string }) {
       icon: TrendingDown,
       color: 'var(--danger)',
       bg: 'rgba(239,68,68,0.08)',
-      change: '+8.1%',
-      changePositive: false,
+      change: expenseChange.label,
+      changePositive: !expenseChange.positive, // lower expenses is positive
     },
     {
       label: 'Čistý cashflow',
@@ -46,8 +84,8 @@ export async function KpiCards({ month }: { month: string }) {
       icon: PiggyBank,
       color: 'var(--accent)',
       bg: 'var(--accent-muted)',
-      change: '+18.5%',
-      changePositive: true,
+      change: cashflowChange.label,
+      changePositive: cashflowChange.positive,
     },
     {
       label: 'Míra úspor',
@@ -55,8 +93,8 @@ export async function KpiCards({ month }: { month: string }) {
       icon: Percent,
       color: '#f59e0b',
       bg: 'rgba(245,158,11,0.08)',
-      change: 'výborné',
-      changePositive: true,
+      change: savingsLabel,
+      changePositive: data.savingsRate >= 0.15,
     },
   ];
 

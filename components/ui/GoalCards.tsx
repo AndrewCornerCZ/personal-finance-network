@@ -1,3 +1,6 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Target, ArrowRight } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
@@ -14,18 +17,22 @@ type Goal = {
   progressPercentage?: number;
 };
 
-async function fetchGoals() {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-  const res = await fetch(`${baseUrl}/api/goals`, {
-    cache: 'no-store',
-  });
-  if (!res.ok) return [] as Goal[];
-  const json = await res.json();
-  return (json.data || []) as Goal[];
-}
+export function GoalCards() {
+  const [goals, setGoals] = useState<Goal[]>([]);
 
-export async function GoalCards() {
-  const goals = await fetchGoals();
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch('/api/goals');
+        if (res.ok) {
+          const json = await res.json();
+          setGoals((json.data || []) as Goal[]);
+        }
+      } catch {
+        setGoals([]);
+      }
+    })();
+  }, []);
   return (
     <div className="card h-full">
       <div className="flex items-center justify-between mb-5">
@@ -33,7 +40,7 @@ export async function GoalCards() {
           <h2 className="font-semibold text-base" style={{ fontFamily: 'var(--font-display)' }}>
             Cíle a úspory
           </h2>
-          <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>3 aktivní cíle</p>
+          <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{goals.length} aktivní{goals.length === 1 ? ' cíl' : goals.length >= 2 && goals.length <= 4 ? ' cíle' : 'ch cílů'}</p>
         </div>
         <Link href="/goals" className="btn btn-ghost" style={{ fontSize: '0.75rem', padding: '0.375rem 0.75rem' }}>
           Vše <ArrowRight size={12} />

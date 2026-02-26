@@ -65,16 +65,6 @@ export async function GET(req: NextRequest) {
         },
       },
     });
-    console.log(NextResponse.json({
-      data: {
-        month,
-        income: incomeRecords.map((r) => ({
-          source: r.source || 'Ostatní příjmy',
-          amount: r.amount,
-          account: r.account,
-        })),
-      },
-    }));
   } catch (err) {
     console.error(err);
     return NextResponse.json({ error: 'Failed to fetch cashflow' }, { status: 500 });

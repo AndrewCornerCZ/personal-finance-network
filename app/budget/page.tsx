@@ -38,7 +38,9 @@ export default function BudgetPage() {
   return (
     <div className="space-y-8 animate-in">
       <div>
-        <div className="text-xs font-mono mb-1" style={{ color: 'var(--accent)', letterSpacing: '0.1em' }}>ÚNOR 2024</div>
+        <div className="text-xs font-mono mb-1" style={{ color: 'var(--accent)', letterSpacing: '0.1em' }}>
+          {new Intl.DateTimeFormat('cs-CZ', { month: 'long', year: 'numeric' }).format(new Date()).toUpperCase()}
+        </div>
         <h1 className="text-3xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>Rozpočet</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>Plán vs. skutečnost</p>
       </div>

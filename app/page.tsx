@@ -1,13 +1,42 @@
-import { Suspense } from 'react';
-import { CashflowCard } from '@/components/charts/CashflowCard';
+'use client';
+
+import { useEffect, useState } from 'react';
 import { KpiCards } from '@/components/ui/KpiCards';
-import { BudgetProgress } from '@/components/ui/BudgetProgress';
 import { GoalCards } from '@/components/ui/GoalCards';
 import { RecentTransactions } from '@/components/ui/RecentTransactions';
 import { AnomalyAlert } from '@/components/ui/AnomalyAlert';
+import { CashflowCardClient } from '@/components/charts/CashflowCardClient';
+import { BudgetProgressClient } from '@/components/ui/BudgetProgressClient';
+import { formatCurrency, formatMonthYear } from '@/lib/utils';
+
+type UserData = {
+  name: string;
+  currency: string;
+  totalBalance: number;
+  banks: string[];
+  monthlyChange: number;
+  currentMonth: string;
+};
 
 export default function DashboardPage() {
-  const month = '2024-02';
+  const [user, setUser] = useState<UserData | null>(null);
+  const month = user?.currentMonth || new Date().toISOString().slice(0, 7);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch('/api/user');
+        if (res.ok) {
+          const json = await res.json();
+          setUser(json.data as UserData);
+        }
+      } catch {
+        // fallback to current month
+      }
+    })();
+  }, []);
+
+  const monthLabel = formatMonthYear(month).toUpperCase();
 
   return (
     <div className="space-y-8 animate-in">
@@ -15,58 +44,46 @@ export default function DashboardPage() {
       <div className="flex items-end justify-between">
         <div>
           <div className="text-xs font-mono mb-1" style={{ color: 'var(--accent)', letterSpacing: '0.1em' }}>
-            ÚNOR 2024
+            {monthLabel}
           </div>
           <h1 className="text-3xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>
             Přehled financí
           </h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-            Jan Novák · Komerční banka + Revolut
+            {user ? `${user.name} · ${user.banks.join(' + ')}` : ''}
           </p>
         </div>
         <div className="text-right">
           <div className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>Celkový zůstatek</div>
           <div className="text-2xl font-bold num-display" style={{ color: 'var(--success)' }}>
-            543 400 Kč
+            {user ? formatCurrency(user.totalBalance, user.currency) : '–'}
           </div>
           <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            +35 900 Kč tento měsíc
+            {user ? `${user.monthlyChange >= 0 ? '+' : ''}${formatCurrency(user.monthlyChange, user.currency)} tento měsíc` : ''}
           </div>
         </div>
       </div>
 
       {/* Anomaly Alert */}
-      <Suspense fallback={null}>
-        <AnomalyAlert />
-      </Suspense>
+      <AnomalyAlert />
 
       {/* KPIs */}
-      <Suspense fallback={<div className="grid grid-cols-4 gap-4">{Array(4).fill(0).map((_, i) => <div key={i} className="card shimmer h-28" />)}</div>}>
-        <KpiCards month={month} />
-      </Suspense>
+      <KpiCards month={month} />
 
       {/* Cashflow chart + Budget */}
       <div className="grid grid-cols-3 gap-6">
         <div className="col-span-2">
-          <Suspense fallback={<div className="card shimmer h-64" />}>
-            <CashflowCard month={month} />
-          </Suspense>
+          <CashflowCardClient month={month} />
         </div>
         <div>
-          <Suspense fallback={<div className="card shimmer h-64" />}>
-            <BudgetProgress month={month} />
-          </Suspense>
+          <BudgetProgressClient month={month} />
         </div>
       </div>
 
       {/* Goals + Transactions */}
       <div className="grid grid-cols-2 gap-6">
-        <Suspense fallback={<div className="card shimmer h-64" />}>
-          <GoalCards />
-        </Suspense>
-        <Suspense fallback={<div className="card shimmer h-64" />}>
-          <RecentTransactions />
-        </Suspense>
+        <GoalCards />
+        <RecentTransactions />
       </div>
     </div>
   );

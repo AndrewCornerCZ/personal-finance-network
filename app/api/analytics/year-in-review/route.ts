@@ -35,6 +35,41 @@ export async function GET(req: NextRequest) {
     const totalIncome = (monthlyRecords as Record<string, unknown>[]).reduce((s, r) => s + ((r.income as number) || 0), 0);
     const totalExpenses = (monthlyRecords as Record<string, unknown>[]).reduce((s, r) => s + ((r.expenses as number) || 0), 0);
 
+    // Fetch goals data from Neo4j
+    const goalRecords = await runQuery<Record<string, unknown>>(`
+      MATCH (u:User { id: 'user-001' })-[:CONTRIBUTES_TO]->(g:Goal)
+      RETURN count(CASE WHEN g.currentAmount >= g.targetAmount THEN 1 END) AS goalsCompleted,
+             count(CASE WHEN g.currentAmount < g.targetAmount THEN 1 END) AS goalsInProgress
+    `);
+
+    const goalsCompleted = (goalRecords[0]?.goalsCompleted as number) || 0;
+    const goalsInProgress = (goalRecords[0]?.goalsInProgress as number) || 0;
+
+    // Compute saving streaks from monthly breakdown
+    const monthlyArr = monthlyRecords as Record<string, unknown>[];
+    let longestSavingStreak = 0;
+    let currentSavingStreak = 0;
+    let tempStreak = 0;
+    for (const m of monthlyArr) {
+      const net = (m.income as number) - (m.expenses as number);
+      if (net > 0) {
+        tempStreak++;
+        if (tempStreak > longestSavingStreak) longestSavingStreak = tempStreak;
+      } else {
+        tempStreak = 0;
+      }
+    }
+    // Current streak counts from the end
+    for (let i = monthlyArr.length - 1; i >= 0; i--) {
+      const m = monthlyArr[i];
+      const net = (m.income as number) - (m.expenses as number);
+      if (net > 0) {
+        currentSavingStreak++;
+      } else {
+        break;
+      }
+    }
+
     return NextResponse.json({
       data: {
         year: parseInt(year),
@@ -48,10 +83,10 @@ export async function GET(req: NextRequest) {
           color: r.color || '#6c63ff',
         })),
         monthlyBreakdown: monthlyRecords,
-        goalsCompleted: 0,
-        goalsInProgress: 3,
+        goalsCompleted,
+        goalsInProgress,
         biggestExpense: biggestRecords[0] || null,
-        streaks: { longestSavingStreak: 3, currentSavingStreak: 2 },
+        streaks: { longestSavingStreak, currentSavingStreak },
       },
     });
   } catch (err) {

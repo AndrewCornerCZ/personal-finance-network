@@ -48,7 +48,9 @@ export function RecentTransactions() {
           <h2 className="font-semibold text-base" style={{ fontFamily: 'var(--font-display)' }}>
             Poslední transakce
           </h2>
-          <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>Únor 2024</p>
+          <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+            {new Intl.DateTimeFormat('cs-CZ', { month: 'long', year: 'numeric' }).format(new Date())}
+          </p>
         </div>
         <Link href="/transactions" className="btn btn-ghost" style={{ fontSize: '0.75rem', padding: '0.375rem 0.75rem' }}>
           Vše <ArrowRight size={12} />
