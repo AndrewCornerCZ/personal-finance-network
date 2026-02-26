@@ -1,0 +1,81 @@
+import { formatCurrency } from '@/lib/utils';
+
+type Item = {
+  category: string;
+  color: string;
+  planned: number;
+  actual: number;
+  remaining: number;
+  percentageUsed: number;
+};
+
+async function fetchBudget(month: string) {
+  const id = `budget-${month}`;
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  const res = await fetch(`${baseUrl}/api/budgets/${id}/vs-actual`, {
+    cache: 'no-store',
+  });
+  if (!res.ok) return [] as Item[];
+  const json = await res.json();
+  return (json.data || []) as Item[];
+}
+
+export async function BudgetProgress({ month }: { month: string }) {
+  const items = await fetchBudget(month);
+  const totalPlanned = items.reduce((s, b) => s + b.planned, 0);
+  const totalActual = items.reduce((s, b) => s + b.actual, 0);
+  const adherence = totalPlanned > 0 ? Math.round((totalActual / totalPlanned) * 100) : 0;
+  return (
+    <div className="card h-full">
+      <div className="flex items-center justify-between mb-5">
+        <div>
+          <h2 className="font-semibold text-base" style={{ fontFamily: 'var(--font-display)' }}>
+            Rozpočet
+          </h2>
+          <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{month}</p>
+        </div>
+        <span className="badge badge-success">{adherence}% plnění</span>
+      </div>
+      
+      <div className="space-y-4">
+        {items.map((item) => {
+          const pct = Math.min(100, Math.round((item.actual / item.planned) * 100));
+          const over = item.actual > item.planned;
+          return (
+            <div key={item.category}>
+              <div className="flex items-center justify-between mb-1.5 text-xs">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full" style={{ background: item.color }} />
+                  <span style={{ color: 'var(--text-secondary)' }}>{item.category}</span>
+                </div>
+                <span className={over ? 'text-red-400 font-mono' : 'font-mono'} style={{ color: over ? 'var(--danger)' : 'var(--text-muted)' }}>
+                  {formatCurrency(item.actual)} / {formatCurrency(item.planned)}
+                </span>
+              </div>
+              <div className="progress-bar">
+                <div
+                  className="progress-fill"
+                  style={{
+                    width: `${pct}%`,
+                    background: over
+                      ? 'var(--danger)'
+                      : pct > 85
+                      ? 'var(--warning)'
+                      : item.color,
+                  }}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="mt-5 pt-4" style={{ borderTop: '1px solid var(--border)' }}>
+        <div className="flex justify-between items-center text-xs">
+          <span style={{ color: 'var(--text-muted)' }}>Celkem vyčerpáno</span>
+          <span className="font-mono font-semibold">{formatCurrency(34390)} / {formatCurrency(38000)}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
