@@ -1,4 +1,4 @@
-Hmm jak fungují dotazy a připojení hmm?
+### Hmm jak fungují dotazy a připojení hmm?
 HTTP Request
     ↓
 API Route (např. /api/analytics/cashflow)
@@ -17,10 +17,10 @@ NextResponse.json({ data: [...] })
     ↓
 Frontend zobrazí data
 
-Takhle nějak, zjednodušeně
+## Takhle nějak, zjednodušeně
 
-Struktura databáze
-Uzly
+## Struktura databáze 
+# Uzly
 •	User – uživatel (Jan Novák)
 •	Account – bankovní účet (Běžný účet, Revolut...)
 •	Transaction – transakce (příjem, výdaj, převod)
@@ -28,7 +28,7 @@ Uzly
 •	Merchant – obchodník (Albert, Netflix, Bolt...)
 •	Goal – finanční cíl (Dovolená Japonsko, Penzijní fond...)
 •	BudgetPlan – měsíční rozpočet
-Vztahy
+# Vztahy
 •	(User)-[:HAS]->(Account) – uživatel vlastní účet
 •	(Transaction)-[:FROM]->(Account) – transakce patří k účtu
 •	(Transaction)-[:CATEGORIZED_AS]->(Category) – transakce má kategorii
@@ -86,6 +86,7 @@ personal-finance-network/
 └── types/index.ts              # TypeScript typy
 ```
 
+## Jak fungují endpointy???
 GET /api/analytics/cashflow: Příjmy, výdaje a cashflow za daný měsíc
 GET /api/analytics/cashflow-trend: Cashflow za posledních N měsíců pro graf
 GET /api/analytics/spending-by-category: Výdaje dle kategorií + srovnání s minulým měsícem
@@ -101,7 +102,7 @@ GET /api/accounts: Přehled účtů a zůstatků
 GET /api/recommendations/savings: Doporučení úspor (předplatná, vzory)
 GET /api/recommendations/investment: Investiční doporučení
 
-Komponenty na dashboardu
+## Příklad = Komponenty na dashboardu
 KpiCards (Server Component)
 4 karty s příjmy, výdaji, cashflow a mírou úspor. Volá /api/analytics/cashflow.
 CashflowCard + CashflowChart (Server + Client Component)
@@ -117,12 +118,12 @@ Varování při detekci anomálií. Volá /api/analytics/anomalies.
 
 
 
-## 🚀 Instalace a spuštění
+## Instalace a spuštění
 
 ### 1. Předpoklady
 
 - Node.js 18+
-- Neo4j 5.x (lokálně nebo Neo4j Aura cloud)
+- Neo4j 5.x
 
 ### 2. Nainstaluj Neo4j
 

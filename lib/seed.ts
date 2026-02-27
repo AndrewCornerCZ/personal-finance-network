@@ -471,6 +471,140 @@ async function seedData(): Promise<void> {
   }
   console.log('  📊 Budget plans created (6 months)');
 
+  // ─── Recommendations ──────────────────────────────────────────────────────
+  // Savings recommendations
+  const savingsRecs = [
+    {
+      id: 'rec-001',
+      type: 'savings',
+      category: 'streaming',
+      title: 'Streaming služby',
+      suggestion: 'Máš 3 streaming služby (Netflix, Spotify, Disney+). Zvažuj zrušení jedné nebo více.',
+      potentialSavings: 200,
+      priority: 'high',
+      icon: '📺',
+      currentSpending: 498,
+    },
+    {
+      id: 'rec-002',
+      type: 'savings',
+      category: 'food',
+      title: 'Kavárny',
+      suggestion: 'Nákup kávovaru za 5 000 Kč se vrátí za 4 měsíce při současném utrácení v kavárnách.',
+      potentialSavings: 230,
+      priority: 'medium',
+      icon: '☕',
+      currentSpending: 385,
+    },
+    {
+      id: 'rec-003',
+      type: 'savings',
+      category: 'shopping',
+      title: 'Nákupy',
+      suggestion: 'Průměrně utrácíš o 12 800 Kč více za nákupy než je tvůj rozpočet (5 000 Kč). Zkus nastavit týdenní limit.',
+      potentialSavings: 8960,
+      priority: 'high',
+      icon: '🛍️',
+      currentSpending: 17800,
+    },
+    {
+      id: 'rec-004',
+      type: 'savings',
+      category: 'transport',
+      title: 'Transport',
+      suggestion: 'Bolt taxi tvoří velkou část transportních výdajů. Kombinace MHD + občasný Bolt ušetří cca 500 Kč měsíčně.',
+      potentialSavings: 500,
+      priority: 'low',
+      icon: '🚌',
+      currentSpending: 1050,
+    },
+  ];
+
+  for (const rec of savingsRecs) {
+    await runWriteQuery(`
+      MERGE (r:Recommendation { id: $id })
+      SET r.type = $type,
+          r.category = $category,
+          r.title = $title,
+          r.suggestion = $suggestion,
+          r.potentialSavings = $potentialSavings,
+          r.priority = $priority,
+          r.icon = $icon,
+          r.currentSpending = $currentSpending,
+          r.updatedAt = '2026-02-01'
+      WITH r
+      MATCH (u:User { id: 'user-001' })
+      MERGE (u)-[:HAS_RECOMMENDATION]->(r)
+    `, rec);
+  }
+
+  // Investment recommendations
+  const investmentRecs = [
+    {
+      id: 'rec-inv-001',
+      type: 'investment',
+      asset: 'Indexový fond S&P 500',
+      expectedReturn: 0.10,
+      risk: 'medium',
+      reason: 'Diverzifikovaná expozice na 500 největších US společností. Průměrný roční výnos ~10% za posledních 30 let.',
+      minimumAmount: 1000,
+      timeHorizon: '5–20 let',
+      icon: '📈',
+    },
+    {
+      id: 'rec-inv-002',
+      type: 'investment',
+      asset: 'ETF – Emerging Markets',
+      expectedReturn: 0.13,
+      risk: 'high',
+      reason: 'Vysoký potenciál v rozvíjejících se trzích Asie a Latinské Ameriky. Vhodné pro odvážnější investory.',
+      minimumAmount: 500,
+      timeHorizon: '7+ let',
+      icon: '🌏',
+    },
+    {
+      id: 'rec-inv-003',
+      type: 'investment',
+      asset: 'Státní dluhopisy ČR',
+      expectedReturn: 0.055,
+      risk: 'low',
+      reason: 'Bezpečná konzervativní investice garantovaná státem. Vhodná pro krátkodobé úspory.',
+      minimumAmount: 5000,
+      timeHorizon: '1–3 roky',
+      icon: '🏛️',
+    },
+    {
+      id: 'rec-inv-004',
+      type: 'investment',
+      asset: 'Penzijní připojištění (III. pilíř)',
+      expectedReturn: 0.04,
+      risk: 'low',
+      reason: 'Státní příspěvek 340 Kč/měsíc + daňové úlevy až 48 000 Kč ročně. Povinné pro maximální využití.',
+      minimumAmount: 300,
+      timeHorizon: '20+ let',
+      icon: '🏦',
+    },
+  ];
+
+  for (const rec of investmentRecs) {
+    await runWriteQuery(`
+      MERGE (r:Recommendation { id: $id })
+      SET r.type = $type,
+          r.asset = $asset,
+          r.expectedReturn = $expectedReturn,
+          r.risk = $risk,
+          r.reason = $reason,
+          r.minimumAmount = $minimumAmount,
+          r.timeHorizon = $timeHorizon,
+          r.icon = $icon,
+          r.updatedAt = '2026-02-01'
+      WITH r
+      MATCH (u:User { id: 'user-001' })
+      MERGE (u)-[:HAS_RECOMMENDATION]->(r)
+    `, rec);
+  }
+  console.log('  💡 Recommendations created (4 savings + 4 investment)');
+
   console.log('\n✨ Seed complete!\n');
   console.log('📋 Summary:');
   console.log('   • 1 user, 4 accounts, 2 cards');
@@ -478,6 +612,7 @@ async function seedData(): Promise<void> {
   console.log('   • 20 merchants');
   console.log(`  • ${txns.length} transactions across 6 months (2025-09 → 2026-02)`);
   console.log('   • 3 goals');
+  console.log('   • 8 recommendations (4 savings + 4 investment)');
   console.log('   • 6 budget plans');
   console.log('\n💡 Make sure app/page.tsx has: const DATA_MONTH = \'2026-02\'');
 }

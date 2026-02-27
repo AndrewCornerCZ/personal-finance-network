@@ -75,7 +75,11 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { date, amount, description, type, status = 'completed', accountId, categoryId, merchantId } = body;
+    const {
+      date, amount, description, type,
+      status = 'completed', accountId,
+      categoryId, merchantId, goalId,
+    } = body;
     const id = `tx-${randomUUID().slice(0, 8)}`;
 
     await runWriteQuery(`
@@ -99,6 +103,14 @@ export async function POST(req: NextRequest) {
         MATCH (t:Transaction { id: $id }), (m:Merchant { id: $merchantId })
         MERGE (t)-[:SPENT_AT]->(m)
       `, { id, merchantId });
+    }
+
+    // Napoj transakci na finanční cíl pokud byl zadán
+    if (goalId) {
+      await runWriteQuery(`
+        MATCH (t:Transaction { id: $id }), (g:Goal { id: $goalId })
+        MERGE (t)-[:CONTRIBUTES_TO]->(g)
+      `, { id, goalId });
     }
 
     return NextResponse.json({ data: { id } }, { status: 201 });
